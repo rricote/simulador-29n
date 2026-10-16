@@ -33,7 +33,7 @@ h1{font:800 clamp(28px,5vw,48px)/1.04 var(--f-display);letter-spacing:-.02em;tex
 .sub b{color:var(--ink);font-weight:600}
 .ctrl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:12px 16px}
 .ctrl{position:sticky;top:8px;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.12)}
-@media(max-width:560px){.ctrl{padding:8px 10px;gap:6px 10px}.ctrl .big{font-size:18px;min-width:5ch}.ctrl button{padding:6px 10px}.ctrl .rng{order:5;flex-basis:100%}.ctrl .ord .lbl{display:none}.ctrl .ord select{padding:5px 6px;max-width:150px}.ctrl label#revealWrap{order:6;font-size:12px}}
+@media(max-width:560px){.ctrl{padding:8px 10px;gap:6px 10px}.ctrl .big{font-size:18px;min-width:5ch}.ctrl button{padding:6px 10px}.ctrl .rng{order:5;flex-basis:100%}.ctrl .ord .lbl{display:none}.ctrl .ord select{padding:5px 6px;max-width:150px}}
 .ctrl button{font:500 13px var(--f-body);border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:5px;cursor:pointer}
 .ctrl button:hover{opacity:.88}
 .ctrl .rng{flex:1 1 260px;display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -242,7 +242,7 @@ details summary{cursor:pointer;color:var(--ink);font-weight:600}
     <ul class="air" id="air"></ul>
   </section>
 
-  <footer class="foot">
+  <footer class="foot" style="display:none">
     <div><b>Método.</b> Se compara el voto de cada municipio ya contado con el de 2023 y ese cambio se traslada a los municipios que faltan, dando más peso a los de la misma provincia, tamaño y perfil político. Los partidos nuevos parten de cero y el voto exterior (CERA) se proyecta aparte. No es un resultado oficial.</div>
     <div><b>Fuente.</b> Ministerio del Interior, resultados del Congreso de 2023 por municipio. <span id="nota"></span></div>
   </footer>
