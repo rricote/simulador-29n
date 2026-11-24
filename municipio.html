@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador 29N · Municipio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+
+/* Layout: cabecera editorial con titular dinámico, control de tiempo, dos columnas (voto | curva), hemiciclo + tabla, cuadrícula de provincias y escaños disputados */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#10151c; --muted:#59636f; --faint:#8a94a1; --rule:#dce1e8; --track:#e8ecf1;
+  --live:#c2410c; --live-bg:#fff1e8; --focus:#1d4ed8;
+  --c-PP:#1d84ce; --c-PSOE:#e30613; --c-VOX:#5aa31f; --c-SUMAR:#e6007e; --c-PODEMOS:#7b3f98; --c-SALF:#b8860b;
+  --c-ERC:#e8890c; --c-JUNTS:#00a99d; --c-BILDU:#8a9a0a; --c-PNV:#0b6b3a; --c-BNG:#3aa0c4; --c-CC:#d9b800; --c-ADELANTE:#1f9d55; --c-COMPROMIS:#e4572e; --c-UPC:#2a6f97; --c-UPN:#a3324a; --c-OTROS:#8a94a1;
+  --f-display:'Bricolage Grotesque','Arial Narrow',system-ui,sans-serif; --f-body:'Public Sans',system-ui,sans-serif; --f-mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1117; --surface:#161b22; --ink:#eef1f5; --muted:#a5afbb; --faint:#7a8593; --rule:#2a313b; --track:#242b35;
+  --live:#fb923c; --live-bg:#2a1a10; --focus:#7aa2ff;
+  --c-PP:#4aa3e8; --c-PSOE:#f0535b; --c-VOX:#7cc43a; --c-SUMAR:#f2489f; --c-PODEMOS:#a678c6; --c-SALF:#d6a428;
+  --c-ERC:#f29a2a; --c-JUNTS:#2bc7ba; --c-BILDU:#adc12a; --c-PNV:#3aa56a; --c-BNG:#5bbbdc; --c-CC:#ecc82a; --c-ADELANTE:#4fc27f; --c-COMPROMIS:#f27d57; --c-UPC:#5aa0cf; --c-UPN:#cf5a73; --c-OTROS:#7a8593; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1117; --surface:#161b22; --ink:#eef1f5; --muted:#a5afbb; --faint:#7a8593; --rule:#2a313b; --track:#242b35;
+  --live:#fb923c; --live-bg:#2a1a10; --focus:#7aa2ff;
+  --c-PP:#4aa3e8; --c-PSOE:#f0535b; --c-VOX:#7cc43a; --c-SUMAR:#f2489f; --c-PODEMOS:#a678c6; --c-SALF:#d6a428;
+  --c-ERC:#f29a2a; --c-JUNTS:#2bc7ba; --c-BILDU:#adc12a; --c-PNV:#3aa56a; --c-BNG:#5bbbdc; --c-CC:#ecc82a; --c-ADELANTE:#4fc27f; --c-COMPROMIS:#f27d57; --c-UPC:#5aa0cf; --c-UPN:#cf5a73; --c-OTROS:#7a8593; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;padding-inline:16px;padding-block:20px 40px}
+.wrap{max-width:1180px;margin-inline:auto;display:flex;flex-direction:column;gap:22px}
+.kick{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;font:500 12px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pill{padding:5px 9px;border-radius:3px;background:var(--live-bg);color:var(--live);font-weight:500}
+.pill::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--live);margin-right:7px;vertical-align:1px}
+h1{font:800 clamp(28px,5vw,48px)/1.04 var(--f-display);letter-spacing:-.02em;text-wrap:balance;margin:12px 0 10px;font-stretch:90%}
+.sub{max-width:78ch;color:var(--muted);font-size:15.5px;margin:0}
+.sub b{color:var(--ink);font-weight:600}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:12px 16px}
+.ctrl{position:sticky;top:8px;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+@media(max-width:560px){.ctrl{padding:8px 10px;gap:6px 10px}.ctrl .big{font-size:18px;min-width:5ch}.ctrl button{padding:6px 10px}.ctrl .rng{order:5;flex-basis:100%}.ctrl .ord .lbl{display:none}.ctrl .ord select{padding:5px 6px;max-width:150px}}
+.ctrl button{font:500 13px var(--f-body);border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:5px;cursor:pointer}
+.ctrl button:hover{opacity:.88}
+.ctrl .rng{flex:1 1 260px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ctrl input[type=range]{width:100%;accent-color:var(--ink)}
+.ctrl .big{font:500 22px var(--f-mono);font-variant-numeric:tabular-nums;min-width:7ch}
+.ctrl label{font-size:13px;color:var(--muted);display:flex;gap:7px;align-items:center}
+.ord{display:flex;flex-direction:column;gap:4px}
+.ord select{font:500 13px var(--f-body);background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:7px 9px}
+.ctrl label.lbl{display:block}
+.lbl{font:500 11.5px/1.2 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:18px;min-width:0}
+.card h2{font:700 17px/1.2 var(--f-display);margin:0 0 3px;letter-spacing:-.005em}
+.card .note{font-size:12.5px;color:var(--muted);margin:0 0 14px}
+.rows{display:flex;flex-direction:column;gap:11px}
+.prow .top{display:flex;align-items:baseline;gap:8px}
+.prow .nm{font-weight:600;font-size:14.5px}
+.prow .sw{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:6px}
+.prow .pc{margin-left:auto;font:500 21px var(--f-mono);font-variant-numeric:tabular-nums}
+.prow .mg{font:400 11.5px var(--f-mono);color:var(--muted);min-width:5.5ch;text-align:right}
+.bar{position:relative;height:8px;background:var(--track);border-radius:2px;margin-top:5px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px 0 0 2px}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);text-decoration:none}
+.bar s{position:absolute;top:-1px;bottom:-1px;width:0;border-left:2px dotted var(--faint);text-decoration:none}
+.prow .ft{font-size:11.5px;color:var(--faint);margin-top:3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin-top:14px;border-top:1px solid var(--rule);padding-top:11px}
+.legend span::before{content:"";display:inline-block;margin-right:6px;vertical-align:middle}
+.lg1::before{width:2px;height:12px;background:var(--ink)}
+.lg2::before{height:12px;border-left:2px dotted var(--faint)}
+.lg3::before{width:14px;height:8px;background:var(--track)}
+svg text{font-family:var(--f-mono)}
+#chart{width:100%;height:auto;display:block}
+.tt{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:5px;font:12px/1.5 var(--f-mono);display:none;max-width:260px}
+.seatsgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:860px){.seatsgrid{grid-template-columns:minmax(0,1fr)}}
+.hemi{position:relative}
+.hemi .mid{position:absolute;left:0;right:0;bottom:6px;text-align:center}
+.hemi .n{font:800 clamp(30px,8vw,44px)/1 var(--f-display);letter-spacing:-.02em}
+.hemi .lbl{font-size:10px}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{font:500 11px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:right;padding:0 0 7px 8px;border-bottom:1px solid var(--rule)}
+.tbl th:first-child,.tbl td:first-child{text-align:left;padding-left:0}
+.tbl td{padding:7px 0 7px 8px;text-align:right;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.tbl td.s{font:500 17px var(--f-mono)}
+.tbl td.r,.tbl td.d{font:400 12.5px var(--f-mono);color:var(--muted)}
+.tbl .sw{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:7px}
+.maj{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font-size:13px;color:var(--muted)}
+.maj b{color:var(--ink);font:500 15px var(--f-mono)}
+.mapwrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:22px;align-items:start}
+@media(max-width:860px){.mapwrap{grid-template-columns:minmax(0,1fr)}}
+.mapsvg{width:100%;height:auto;display:block;max-width:640px;margin:0 auto}
+.mapsvg path,.mapsvg rect.sqr{stroke:var(--card);stroke-width:1.6;stroke-linejoin:round;cursor:pointer;transition:fill-opacity .25s}
+.mapsvg .sel{stroke:var(--ink);stroke-width:4}
+.mapsvg [data-id]:focus-visible{outline:none;stroke:var(--focus);stroke-width:4}
+.mapsvg text{font:600 15px var(--f-mono);fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:2.5px}
+.mapsvg .bx{fill:none;stroke:var(--faint);stroke-width:1.2;stroke-dasharray:5 4}
+.mapsvg .bt{font:500 13px var(--f-body);fill:var(--muted);stroke:none;text-anchor:start}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:10px;align-items:center}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.gobtn{font:500 13px var(--f-body);border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:5px;cursor:pointer}.gobtn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.pd h3{font:700 20px var(--f-display);margin:0 0 2px}
+.pd .meta{color:var(--muted);font-size:13px;margin-bottom:12px}
+.ls{display:flex;flex-direction:column}
+.ls .ax,.ls .row{display:grid;grid-template-columns:minmax(96px,150px) minmax(0,1fr) minmax(70px,120px);gap:12px;align-items:center}
+.ls .ax{font:500 11.5px var(--f-mono);color:var(--muted);padding-bottom:6px;border-bottom:1px solid var(--rule)}
+.ls .ax .tk{position:relative;height:14px}
+.ls .ax .tk span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ls .ax .tk span:first-child{transform:none}.ls .ax .tk span:last-child{transform:translateX(-100%)}
+.ls .ax .hh{text-align:right}
+.ls .row{background:none;border:0;border-bottom:1px solid var(--rule);padding:0;width:100%;text-align:left;color:inherit;cursor:pointer;font-family:inherit;min-height:50px}
+.ls .row:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.ls .row:hover{background:var(--track)}
+.ls .nm{font-size:13.5px;line-height:1.2}.ls .nm b{display:block;font-weight:600}.ls .nm small{color:var(--muted);font:11.5px var(--f-mono)}
+.ls .tr{position:relative;height:50px}
+.ls .tr::before{content:"";position:absolute;left:0;right:0;top:34px;height:1px;background:var(--rule)}
+.ls .tr .g{position:absolute;top:0;bottom:0;width:1px;background:var(--rule);opacity:.6}
+.ls .tr .sq{position:absolute;top:28px;width:13px;height:13px;border-radius:2px;transform:translateX(-50%)}
+.ls .tr .lb{position:absolute;top:8px;font:600 12px var(--f-body);white-space:nowrap}
+.ls .hd{font:600 13.5px var(--f-body);text-align:right}
+@media(max-width:560px){.ls .ax,.ls .row{grid-template-columns:78px minmax(0,1fr) 64px;gap:6px}.ls .ax .tk span.o{display:none}.ls .ax .hh{font-size:10px;line-height:1.1}.ls .hd{overflow-wrap:anywhere}.ls .lb{font-size:10.5px}.ls .hd{font-size:12px}}
+.foot{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:16px}
+.foot code{font:12px var(--f-mono);background:var(--track);padding:1px 5px;border-radius:3px}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:500 12.5px var(--f-body);color:var(--muted);background:var(--surface);border:1px solid var(--rule);border-radius:999px;padding:5px 11px 5px 9px;cursor:pointer}
+.chip i{width:9px;height:9px;border-radius:2px;background:var(--c);display:inline-block;opacity:.35}
+.chip[aria-pressed="true"]{color:var(--ink);border-color:var(--ink)}
+.chip[aria-pressed="true"] i{opacity:1}
+.chip:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.vals{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:14px;border-top:1px solid var(--rule);padding-top:12px}
+.val .vn{font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.val .sw{width:9px;height:9px;border-radius:2px;display:inline-block}
+.val .vr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);padding:2px 0}
+.val .vr b{font:500 14px var(--f-mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.ln{display:block;height:0;border-top:3px solid var(--c)}
+.ln.cnt{border-top:2px dashed var(--c)}
+.gwrap{margin-top:26px;border-top:1px solid var(--rule);padding-top:18px}
+.gwrap h3{font:700 16px var(--f-display);margin:0 0 3px}
+.grow{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:6px 18px;align-items:end;padding:10px 0;border-bottom:1px solid var(--rule)}
+.grow:last-of-type{border-bottom:0}
+@media(max-width:760px){.grow{grid-template-columns:minmax(0,1fr)}}
+.gt{font-weight:600;font-size:14.5px}
+.gs{font-size:12.5px;color:var(--muted);margin-top:2px}
+.gs b{font:500 13px var(--f-mono);color:var(--ink)}
+.gsvg{width:100%;height:auto;display:block}
+details summary{cursor:pointer;color:var(--ink);font-weight:600}
+
+.srch{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;margin:0 0 18px;position:relative}
+.srch label{font:600 12px/1 var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
+.srch input{width:100%;box-sizing:border-box;font:500 16px var(--f-body);padding:9px 11px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.srch input:focus{outline:2px solid var(--focus);outline-offset:1px}
+.srch ul{list-style:none;margin:8px 0 0;padding:0;display:none;border-top:1px solid var(--rule)}
+.srch ul.on{display:block}
+.srch li a{display:flex;justify-content:space-between;gap:10px;padding:9px 4px;border-bottom:1px solid var(--rule);color:var(--ink);text-decoration:none;font:500 15px var(--f-body)}
+.srch li a:hover,.srch li a:focus{background:var(--track)}
+.srch li small{color:var(--muted);font-weight:400}
+
+.ctrl{position:sticky;top:8px;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.back{display:inline-flex;align-items:center;gap:6px;font:500 13px var(--f-body);color:var(--ink);text-decoration:none;border:1px solid var(--rule);background:var(--surface);padding:7px 12px;border-radius:5px}
+.back:hover{border-color:var(--ink)}.back:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.topbar{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between}
+.tl{display:flex;flex-wrap:wrap;gap:8px}
+.psel{display:flex;align-items:center;gap:8px}
+.psel select{font:500 13px var(--f-body);background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:7px 9px;max-width:230px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 6px}
+.stat{background:var(--bg);border-radius:8px;padding:10px 12px}.stat b{display:block;font:600 22px var(--f-display)}.stat span{font-size:12.5px;color:var(--muted)}
+.prog{height:10px;border-radius:5px;background:var(--track);overflow:hidden;margin:8px 0 4px}.prog i{display:block;height:100%;background:var(--ink)}
+.tbl td.pos{font:400 12.5px var(--f-mono)}
+.up{color:#15803d}.dn{color:#b91c1c}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .up{color:#4ade80}:root:not([data-theme="light"]) .dn{color:#f87171}}
+.nav2{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style></head><body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="tl"><a class="back" href="./">← Panel general</a><a class="back" id="backp" href="provincia.html">← Provincia</a></div>
+    <div class="psel"><label class="lbl" for="munSel">Municipio</label><select id="munSel"></select></div>
+  </div>
+  <header>
+    <div class="kick"><span id="kick">Elecciones generales · 29 de noviembre de 2026</span><span class="pill" id="pill">Ensayo con datos ficticios</span></div>
+    <h1 id="headline">Cargando municipio</h1>
+    <p class="sub" id="sub"></p>
+  </header>
+
+  <div class="ctrl">
+    <button id="play" type="button">Reproducir ensayo</button>
+    <div class="rng"><span class="lbl">Escrutinio nacional</span><input id="slider" type="range" min="0" max="0" step="1" value="0" aria-label="Porcentaje escrutado a nivel nacional"></div>
+    <div class="big" id="pctbig">0%</div>
+    <div class="ord" id="ordWrap"><label class="lbl" for="ordSel">Orden del escrutinio</label><select id="ordSel"></select></div>
+  </div>
+
+  <section class="card">
+    <h2>Estado del recuento</h2>
+    <div class="stats" id="stats"></div>
+    <div class="prog" id="prog" aria-hidden="true"><i></i></div>
+    <p class="note" id="pnote"></p>
+  </section>
+
+  <div class="cols">
+    <section class="card">
+      <h2>Voto en el municipio</h2>
+      <p class="note" id="vn">% sobre votos válidos.</p>
+      <div class="rows" id="votes"></div>
+      <div class="legend"><span class="lg1">Conteo hasta ahora</span><span class="lg2">Resultado de 2023</span><span class="lg3">Proyección</span></div>
+    </section>
+    <section class="card">
+      <h2>Cómo cambia la proyección del municipio</h2>
+      <p class="note">Línea continua: estimación del voto final en este municipio. Discontinua: conteo del municipio (solo cuando ya hay votos escrutados). Eje horizontal: % del voto nacional escrutado.</p>
+      <div class="chips" id="chips" role="group" aria-label="Partidos en el gráfico"></div>
+      <svg id="chart" viewBox="0 0 640 400" role="img" aria-label="Evolución de la estimación y del conteo por partido en el municipio"></svg>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Comparación con 2023</h2>
+    <p class="note" id="tn"></p>
+    <table class="tbl" id="tbl"><thead><tr><th>Partido</th><th>Votos 2023</th><th>2023</th><th>Proyección</th><th>Cambio</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section class="card">
+    <h2>Otros municipios de la provincia</h2>
+    <div class="nav2" id="nav2"></div>
+  </section>
+
+  <footer class="foot" style="display:none"><div><span id="nota"></span></div></footer>
+</div>
+<div class="tt" id="tt"></div>
+<script>
+const META={"parties":[{"k":"PP","name":"PP","color":"#1d84ce"},{"k":"PSOE","name":"PSOE","color":"#e30613"},{"k":"VOX","name":"Vox","color":"#5bb85d"},{"k":"SUMAR","name":"Frente Amplio","color":"#e6007e"},{"k":"PODEMOS","name":"Podemos","color":"#7b3f98"},{"k":"SALF","name":"Se Acabó la Fiesta","color":"#d4a017"},{"k":"ERC","name":"ERC","color":"#f7a600"},{"k":"JUNTS","name":"Junts","color":"#00c3b2"},{"k":"BILDU","name":"EH Bildu","color":"#b5cf18"},{"k":"PNV","name":"PNV","color":"#008c45"},{"k":"BNG","name":"BNG","color":"#6fb5e0"},{"k":"CC","name":"CC","color":"#f4c20d"},{"k":"UPN","name":"UPN","color":"#a02c2c"},{"k":"ADELANTE","name":"Adelante Andalucía","color":"#1f9d55"},{"k":"COMPROMIS","name":"Compromís-Front Valencià","color":"#e4572e"},{"k":"UPC","name":"Unidad del Pueblo Canario","color":"#2a6f97"},{"k":"OTROS","name":"Otros","color":"#8c8c8c"}],"prov":[{"id":"04","name":"Almería","seats":6},{"id":"11","name":"Cádiz","seats":9},{"id":"14","name":"Córdoba","seats":6},{"id":"18","name":"Granada","seats":7},{"id":"21","name":"Huelva","seats":5},{"id":"23","name":"Jaén","seats":5},{"id":"29","name":"Málaga","seats":11},{"id":"41","name":"Sevilla","seats":12},{"id":"22","name":"Huesca","seats":3},{"id":"44","name":"Teruel","seats":3},{"id":"50","name":"Zaragoza","seats":7},{"id":"33","name":"Asturias","seats":7},{"id":"07","name":"Illes Balears","seats":8},{"id":"35","name":"Las Palmas","seats":8},{"id":"38","name":"Santa Cruz de Tenerife","seats":7},{"id":"39","name":"Cantabria","seats":5},{"id":"02","name":"Albacete","seats":4},{"id":"13","name":"Ciudad Real","seats":5},{"id":"16","name":"Cuenca","seats":3},{"id":"19","name":"Guadalajara","seats":3},{"id":"45","name":"Toledo","seats":6},{"id":"05","name":"Ávila","seats":3},{"id":"09","name":"Burgos","seats":4},{"id":"24","name":"León","seats":4},{"id":"34","name":"Palencia","seats":3},{"id":"37","name":"Salamanca","seats":4},{"id":"40","name":"Segovia","seats":3},{"id":"42","name":"Soria","seats":2},{"id":"47","name":"Valladolid","seats":5},{"id":"49","name":"Zamora","seats":3},{"id":"08","name":"Barcelona","seats":32},{"id":"17","name":"Girona","seats":6},{"id":"25","name":"Lleida","seats":4},{"id":"43","name":"Tarragona","seats":6},{"id":"06","name":"Badajoz","seats":5},{"id":"10","name":"Cáceres","seats":4},{"id":"15","name":"A Coruña","seats":8},{"id":"27","name":"Lugo","seats":4},{"id":"32","name":"Ourense","seats":4},{"id":"36","name":"Pontevedra","seats":7},{"id":"28","name":"Madrid","seats":37},{"id":"31","name":"Navarra","seats":5},{"id":"01","name":"Araba/Álava","seats":4},{"id":"20","name":"Gipuzkoa","seats":6},{"id":"48","name":"Bizkaia","seats":8},{"id":"30","name":"Murcia","seats":10},{"id":"26","name":"La Rioja","seats":4},{"id":"03","name":"Alacant/Alicante","seats":12},{"id":"12","name":"Castelló/Castellón","seats":5},{"id":"46","name":"València/Valencia","seats":16},{"id":"51","name":"Ceuta","seats":1},{"id":"52","name":"Melilla","seats":1}],"cand":{"04":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"Adelante Andalucía","COMPROMIS":"","UPC":"","OTROS":"Otros"},"11":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio Andaluz","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"Adelante Andalucía","COMPROMIS":"","UPC":"","OTROS":"Otros"},"14":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio Andaluz","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"Adelante Andalucía","COMPROMIS":"","UPC":"","OTROS":"Otros"},"18":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio Andaluz","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"Adelante Andalucía","COMPROMIS":"","UPC":"","OTROS":"Otros"},"21":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio Andaluz","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"Adelante Andalucía","COMPROMIS":"","UPC":"","OTROS":"Otros"},"23":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"Adelante Andalucía","COMPROMIS":"","UPC":"","OTROS":"Otros"},"29":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"Adelante Andalucía","COMPROMIS":"","UPC":"","OTROS":"Otros"},"41":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio Andaluz","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"Adelante Andalucía","COMPROMIS":"","UPC":"","OTROS":"Otros"},"22":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Chunta Aragonesista-Frente Amplio Aragón","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"44":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Teruel Existe y otras"},"50":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Chunta Aragonesista-Frente Amplio Aragón","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"33":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Ampliu por Asturies","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"07":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"AraMés-Front Ampli","PODEMOS":"","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"35":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"","PODEMOS":"","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"Coalición Canaria – Primero Canarias","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"Unidad del Pueblo Canario","OTROS":"Otros"},"38":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"","PODEMOS":"","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"Coalición Canaria – Primero Canarias","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"Unidad del Pueblo Canario","OTROS":"Otros"},"39":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"02":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"13":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"16":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"19":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"45":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"05":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"09":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"24":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"34":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"37":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"40":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"42":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"47":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"49":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"08":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Comuns-Front Ampli","PODEMOS":"","SALF":"Se Acabó la Fiesta","ERC":"ERC","JUNTS":"Junts per Catalunya","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"17":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Comuns-Front Ampli","PODEMOS":"","SALF":"","ERC":"ERC","JUNTS":"Junts per Catalunya","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"25":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Comuns-Front Ampli","PODEMOS":"","SALF":"","ERC":"ERC","JUNTS":"Junts per Catalunya","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"43":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Comuns-Front Ampli","PODEMOS":"","SALF":"Se Acabó la Fiesta","ERC":"ERC","JUNTS":"Junts per Catalunya","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"06":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"10":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"15":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio-Fronte Ampla","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"BNG","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"27":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio-Fronte Ampla","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"BNG","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"32":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio-Fronte Ampla","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"BNG","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"36":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio-Fronte Ampla","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"BNG","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"28":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"31":{"PP":"UPN-PP (coalición)","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio-Fronte Zabala","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"EH Bildu","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"01":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio-Fronte Zabala","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"EH Bildu","PNV":"PNV","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"20":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"","ERC":"","JUNTS":"","BILDU":"EH Bildu","PNV":"PNV","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"48":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"","ERC":"","JUNTS":"","BILDU":"EH Bildu","PNV":"PNV","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"30":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"26":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"Frente Amplio","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"03":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"","PODEMOS":"","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"Compromís-Front Valencià","UPC":"","OTROS":"Otros"},"12":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"","PODEMOS":"","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"Compromís-Front Valencià","UPC":"","OTROS":"Otros"},"46":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"","PODEMOS":"","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"Compromís-Front Valencià","UPC":"","OTROS":"Otros"},"51":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"","PODEMOS":"Podemos","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"},"52":{"PP":"PP","PSOE":"PSOE","VOX":"Vox","SUMAR":"","PODEMOS":"","SALF":"Se Acabó la Fiesta","ERC":"","JUNTS":"","BILDU":"","PNV":"","BNG":"","CC":"","UPN":"","ADELANTE":"","COMPROMIS":"","UPC":"","OTROS":"Otros"}},"ord":["mixto","pequenos_primero","grandes_primero","izq_primero","der_primero"],"ordl":["Mixto (realista)","Pequeños primero","Grandes primero","Izquierda primero","Derecha primero"],"nota":"El escrutinio del ensayo es un resultado ficticio construido municipio a municipio para reproducir, provincia a provincia, la proyección final del poll of polls del 24 de noviembre de 2026 (PP 30,7 %, PSOE 28,3 %, Vox 18,6 %, Frente Amplio 5,7 %; 5.000 simulaciones). No es una predicción.","live":false};
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=(x,d=1)=>(x*100).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d})+'%';
+const nf=(x,d=0)=>Number(x).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const Q=new URLSearchParams(location.search);
+let MD=null,N=0,ORD=Math.max(0,+Q.get('o')||0),F=0,timer=null,mid=Q.get('m')||'28079';const SELP=new Set();
+const dec=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+const sh=v=>{const x=v/255;return x*x};
+function pk(){return MD.pk[MD.pidx[N]]}
+function baseSh(){const o=MD.off[N],n=MD.off[N+1]-o,r={};pk().forEach((k,q)=>r[k]=sh(MD.B[o+q]));return r}
+function layer(arr,f){const o=MD.off[N],T=MD.off[MD.off.length-1],r={};pk().forEach((k,q)=>r[k]=sh(arr[f*T+o+q]));return r}
+function prog(f){return MD.PR[META.ord[ORD]][f*MD.ids.length+N]/200}
+const hasProj=()=>['mixto','live'].includes(META.ord[ORD]);
+const P=()=>META.parties;
+function cname(k){const c=(META.cand||{})[MD.ids[N].slice(0,2)];return(c&&c[P()[k].k])||P()[k].name}
+function pres(){return pk().filter(k=>P()[k].k!=='OTROS'||true)}
+async function init(){
+  try{const r=await fetch('munis.json',{cache:'no-store'});MD=await r.json()}catch(e){$('#headline').textContent='No se pudieron cargar los datos del municipio';$('#sub').textContent='Abre esta página desde el panel general (el navegador no deja leer el fichero munis.json si se abre sin servidor).';return}
+  MD.B=dec(MD.base);MD.CN=MD.cnt?dec(MD.cnt):null;MD.PJ=MD.proj?dec(MD.proj):null;MD.PR={};Object.keys(MD.prog).forEach(k=>MD.PR[k]=dec(MD.prog[k]));
+  MD.ix={};MD.ids.forEach((id,n)=>MD.ix[id]=n);if(MD.ix[mid]===undefined)mid='28079';N=MD.ix[mid];
+  ORD=Math.min(ORD,META.ord.length-1);
+  $('#ordSel').innerHTML=META.ordl.map((o,i)=>`<option value="${i}"${i===ORD?' selected':''}>${esc(o)}</option>`).join('');
+  const n=MD.frames.length;$('#slider').max=n-1;const qf=Q.get('f');F=qf!==null&&!isNaN(+qf)?Math.min(n-1,Math.max(0,+qf)):Math.max(0,MD.frames.findIndex(f=>f>=0.35));
+  $('#nota').textContent=META.nota||'';
+  if(META.live){F=n-1;$('#pill').textContent='En vivo';$('#play').hidden=true;$('#ordWrap').style.display='none';setInterval(()=>{if(F===MD.frames.length-1)location.reload()},60000)}else $('#pill').textContent='Ensayo con datos ficticios';
+  fillSel();defSel();render();
+}
+function fillSel(){const pi=MD.pidx[N],ids=MD.ids.map((id,n)=>n).filter(n=>MD.pidx[n]===pi).sort((a,b)=>MD.names[a].localeCompare(MD.names[b],'es'));
+  $('#munSel').innerHTML=ids.map(n=>`<option value="${MD.ids[n]}"${n===N?' selected':''}>${esc(MD.names[n])}</option>`).join('');MD.sib=ids}
+function defSel(){SELP.clear();const b=baseSh();pk().forEach(k=>{if(P()[k].k!=='OTROS'&&b[k]>=0.04)SELP.add(k)});if(hasProj()){const f=layer(MD.PJ,MD.frames.length-1);pk().forEach(k=>{if(P()[k].k!=='OTROS'&&f[k]>=0.04)SELP.add(k)})}if(!SELP.size)SELP.add(pk()[0])}
+function render(){
+  const f=F,p=prog(f),pv=META.prov[MD.pidx[N]],b=baseSh(),pj=hasProj()?layer(MD.PJ,f):null,cn=(hasProj()&&p>0)?layer(MD.CN,f):null;
+  document.title='Simulador 29N · '+MD.names[N];
+  $('#slider').value=f;$('#pctbig').textContent=nf(MD.frames[f]*100,1)+'%';
+  $('#kick').textContent=pv.name+' · Elecciones generales · 29 de noviembre de 2026';
+  $('#backp').href='provincia.html?'+new URLSearchParams({p:pv.id,o:ORD,f:F});$('#backp').textContent='← '+pv.name;
+  const keys=pk(),lead=src=>keys.filter(k=>P()[k].k!=='OTROS').sort((a,c)=>src[c]-src[a])[0];
+  const L=pj?lead(pj):lead(b);
+  const LC=cn&&p>=0.995?lead(cn):null;
+  $('#headline').textContent=LC!==null?`${MD.names[N]}: ${cname(LC)} gana con el ${fmt(cn[LC])} de los votos`:`${MD.names[N]}: ${pj?'la proyección da la victoria a':'en 2023 ganó'} ${cname(L)}`;
+  $('#sub').textContent=`${nf(MD.censo[N])} electores en el censo de 2023 · ${nf(MD.t23[N])} votos válidos. ${p>=0.995?'Recuento completo de las mesas (sin voto CERA).':'Proyección del modelo a partir de los municipios ya escrutados.'} No es un resultado oficial.`;
+  const st=p>=0.995?'Completo':p>0?'Parcial':'Sin datos';
+  $('#stats').innerHTML=`<div class="stat"><b>${st}</b><span>Estado del recuento</span></div><div class="stat"><b>${nf(p*100,0)}%</b><span>Escrutado en el municipio</span></div><div class="stat"><b>${nf(MD.censo[N])}</b><span>Electores (2023)</span></div><div class="stat"><b>${cname(lead(b))}</b><span>Ganó en 2023</span></div>`;
+  $('#prog i').style.width=(p*100)+'%';
+  $('#pnote').textContent=hasProj()?(p>0?'Mientras no esté completo, la proyección combina lo contado con lo que el modelo espera del resto del municipio.':'Todavía no hay votos de este municipio: la proyección sale del cambio observado en municipios parecidos ya escrutados.'):'En este orden del escrutinio el ensayo solo guarda el avance del recuento; la proyección y el conteo por municipio están disponibles en el orden «Mixto (realista)».';
+  votes(b,pj,cn,p);table(b,pj);chips();chart();nav2();
+}
+function votes(b,pj,cn,p){
+  const keys=pk().filter(k=>b[k]>0.003||(pj&&pj[k]>0.003)).sort((a,c)=>((pj||b)[c]-(pj||b)[a]));
+  const mx=Math.max(...keys.map(k=>Math.max(b[k],pj?pj[k]:0,cn?cn[k]:0)))*1.08||1;
+  $('#votes').innerHTML=keys.map(k=>{const m=pj?pj[k]:b[k],c=cn?cn[k]:0,col=`var(--c-${P()[k].k})`;
+    return `<div class="prow"><div class="top"><span class="nm"><span class="sw" style="background:${col}"></span>${esc(cname(k))}</span><span class="pc">${fmt(m)}</span><span class="mg">${pj?'':'2023'}</span></div>
+    <div class="bar"><i style="width:${m/mx*100}%;background:${col}"></i><s style="left:${b[k]/mx*100}%"></s>${cn?`<u style="left:${c/mx*100}%"></u>`:''}</div>
+    <div class="ft">${cn?`Conteo ${fmt(c)} · `:''}2023: ${fmt(b[k])}</div></div>`}).join('');
+}
+function table(b,pj){
+  const keys=pk().filter(k=>b[k]>0.003||(pj&&pj[k]>0.003)).sort((a,c)=>((pj||b)[c]-(pj||b)[a])),T=MD.t23[N];
+  $('#tn').textContent=pj?'Cambio de la proyección respecto a 2023, en puntos. En 2023 Podemos y los demás partidos nuevos formaban parte de otras candidaturas o no existían.':'Resultado de 2023 en el municipio.';
+  $('#tbl tbody').innerHTML=keys.map(k=>{const d=pj?(pj[k]-b[k])*100:0;
+    return `<tr><td><span class="sw" style="background:var(--c-${P()[k].k})"></span>${esc(cname(k))}</td><td class="d">${nf(Math.round(b[k]*T))}</td><td class="d">${fmt(b[k])}</td><td class="d" style="color:var(--ink)">${pj?fmt(pj[k]):'–'}</td><td class="pos ${d>0.05?'up':d<-0.05?'dn':''}">${pj?(d>0.05?'+':d<-0.05?'−':'')+nf(Math.abs(d),1):'–'}</td></tr>`}).join('');
+}
+function chips(){
+  $('#chips').innerHTML=pk().filter(k=>P()[k].k!=='OTROS').map(k=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${SELP.has(k)}" style="--c:var(--c-${P()[k].k})"><i></i>${esc(cname(k))}</button>`).join('');
+  $('#chips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const k=+c.dataset.k;if(SELP.has(k)){if(SELP.size>1)SELP.delete(k)}else SELP.add(k);chips();chart()});
+}
+function chart(){
+  const svg=$('#chart'),keys=[...SELP].filter(k=>pk().includes(k));
+  const narrow=svg.parentElement.clientWidth<560,W=narrow?480:640,H=narrow?380:400,m={l:42,r:narrow?18:190,t:14,b:36};svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!hasProj()){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="13" fill="var(--muted)">Selecciona el orden «Mixto (realista)» para ver la evolución</text>`;return}
+  const fr=[];for(let f=0;f<=F;f++)fr.push({f,x:MD.frames[f],pj:layer(MD.PJ,f),cn:prog(f)>0?layer(MD.CN,f):null});
+  const allv=[];MD.frames.forEach((_,f)=>{const a=layer(MD.PJ,f);keys.forEach(k=>allv.push(a[k]))});fr.forEach(r=>{if(r.cn)keys.forEach(k=>allv.push(r.cn[k]))});
+  let y0=Math.max(0,Math.floor((Math.min(...allv)-0.005)*50)/50),y1=Math.ceil((Math.max(...allv)+0.01)*20)/20;
+  const step=(y1-y0)>0.3?0.1:(y1-y0)>0.12?0.05:0.02;y0=Math.floor(y0/step)*step;y1=Math.ceil(y1/step)*step;
+  const X=p=>m.l+Math.min(1,p)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);let s='';
+  for(let v=y0;v<=y1+1e-9;v+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l-7}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(v*100)}%</text>`;
+  for(let p=0;p<=1;p+=0.25)s+=`<text x="${X(p)}" y="${H-m.b+19}" text-anchor="middle" font-size="11" fill="var(--muted)">${p*100}%</text>`;
+  s+=`<text x="${(m.l+W-m.r)/2}" y="${H-3}" text-anchor="middle" font-size="11" fill="var(--faint)">% del voto nacional escrutado</text>`;
+  const labs=[];
+  keys.forEach(k=>{const col=`var(--c-${P()[k].k})`,cp=fr.filter(r=>r.cn);
+    if(cp.length)s+=`<polyline points="${cp.map(r=>`${X(r.x)},${Y(r.cn[k])}`).join(' ')}" fill="none" stroke="${col}" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+    s+=`<polyline points="${fr.map(r=>`${X(r.x)},${Y(r.pj[k])}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round"/>`;
+    const l=fr[fr.length-1];s+=`<circle cx="${X(l.x)}" cy="${Y(l.pj[k])}" r="3.6" fill="${col}" stroke="${col}"/>`;labs.push({y:Y(l.pj[k]),k,v:l.pj[k]})});
+  if(!narrow){const Ls=labs.sort((a,b)=>a.y-b.y);for(let i=1;i<Ls.length;i++)if(Ls[i].y-Ls[i-1].y<13)Ls[i].y=Ls[i-1].y+13;const tx=W-m.r+12;
+    Ls.forEach(o=>{const col=`var(--c-${P()[o.k].k})`;s+=`<line x1="${tx-2}" x2="${tx+13}" y1="${o.y}" y2="${o.y}" stroke="${col}" stroke-width="3"/><text x="${tx+18}" y="${o.y+4}" font-size="11" font-weight="600" fill="var(--ink)">${esc(cname(o.k))} ${nf(o.v*100,1)}%</text>`})}
+  svg.innerHTML=s;
+}
+function nav2(){const i=MD.sib.indexOf(N),pr=MD.sib[i-1],nx=MD.sib[i+1],lk=n=>`<a class="back" href="municipio.html?${new URLSearchParams({m:MD.ids[n],o:ORD,f:F})}">${esc(MD.names[n])}</a>`;
+  $('#nav2').innerHTML=(pr!==undefined?'<span>'+'← '+lk(pr)+'</span>':'<span></span>')+(nx!==undefined?'<span>'+lk(nx)+' →</span>':'<span></span>')}
+function url(){history.replaceState(null,'','?'+new URLSearchParams({m:MD.ids[N],o:ORD,f:F}))}
+$('#slider').oninput=e=>{F=+e.target.value;url();render()};
+$('#munSel').onchange=e=>{mid=e.target.value;N=MD.ix[mid];defSel();url();render()};
+$('#ordSel').onchange=e=>{ORD=+e.target.value;defSel();url();render()};
+$('#play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('#play').textContent='Reproducir ensayo';return}
+  if(F>=MD.frames.length-1)F=0;$('#play').textContent='Pausar';timer=setInterval(()=>{if(F>=MD.frames.length-1){clearInterval(timer);timer=null;$('#play').textContent='Reproducir ensayo';return}F++;render()},900)};
+let _rt;addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(()=>MD&&chart(),150)});
+init();
+</script></body></html>
