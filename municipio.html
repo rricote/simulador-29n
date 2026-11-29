@@ -178,6 +178,15 @@ details summary{cursor:pointer;color:var(--ink);font-weight:600}
 .subh{font:600 15px var(--f-body);margin:18px 0 4px}
 .empty{color:var(--muted);font-size:13.5px;margin:6px 0}
 
+.uni{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-size:13.5px;color:var(--ink);cursor:pointer;flex-wrap:wrap}
+.uni input{position:absolute;opacity:0}
+.uni .sl{width:38px;height:22px;border-radius:999px;background:var(--track);border:1px solid var(--rule);position:relative;flex:none;transition:background .15s}
+.uni .sl::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .15s}
+.uni input:checked+.sl{background:var(--c-SUMAR)}
+.uni input:checked+.sl::after{transform:translateX(16px)}
+.uni input:focus-visible+.sl{outline:2px solid var(--ink);outline-offset:2px}
+.uni small{color:var(--muted);font-size:12.5px}
+
 .ctrl{position:sticky;top:8px;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .back{display:inline-flex;align-items:center;gap:6px;font:500 13px var(--f-body);color:var(--ink);text-decoration:none;border:1px solid var(--rule);background:var(--surface);padding:7px 12px;border-radius:5px}
 .back:hover{border-color:var(--ink)}.back:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
